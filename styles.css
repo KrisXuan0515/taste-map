@@ -651,3 +651,5 @@ body { background: #E7E0D2; }
 /* v15：踩过的店从「附近」收起，但留一句能看回来 */
 .badline { margin: 0 16px 10px; font-size: 12.5px; color: #7A6F62; }
 .badline a { color: var(--accent); text-decoration: underline; cursor: pointer; }
+/* v16：三连按钮下面那句「再点一次就是取消」 */
+.thint { margin: -2px 0 12px; text-align: center; }

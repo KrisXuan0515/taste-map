@@ -1653,6 +1653,7 @@
         '<button class="tb ' + (v && v.verdict === 'bad' ? 'on bad' : '') + '" data-act="bad" data-id="' + p.id + '">不用再去</button>' +
         '<button class="tb ' + (wantOf(p.id) ? 'on want' : '') + '" data-act="want" data-id="' + p.id + '">还没去过</button>' +
       '</div>' +
+      '<p class="hint thint">再点一次已经选中的那个，就是取消。</p>' +
       '<button class="btn primary wide" data-act="nav" data-id="' + p.id + '">一键导航</button>' +
       (a ? '<div class="rec">' +
         '<div class="rec-h">' + (a.own ? '来源' : '1 位推荐者') + '</div>' +
@@ -1687,15 +1688,44 @@
     );
   }
 
-  /* 两个按钮代替五颗星：少想一步，命中率还算得准 */
+  /* 两个按钮代替五颗星：少想一步，命中率还算得准。
+     再点一次同一个 = 取消（误触要能退），命中率也要跟着退回去。 */
+  function clearVerdict(id) {
+    var p = placeById(id);
+    if (!p) return false;
+    var i = -1;
+    S.visits.forEach(function (v, k) { if (v.placeId === id) i = k; });
+    if (i < 0) return false;
+    var old = S.visits[i];
+    S.visits.splice(i, 1);
+    var b = bloggerById(p.bloggerId);
+    if (b && b.hits) {
+      b.hits.total = Math.max(0, b.hits.total - 1);
+      if (old.verdict === 'good') b.hits.good = Math.max(0, b.hits.good - 1);
+    }
+    return true;
+  }
+
   function recordVerdict(id, verdict) {
     var p = placeById(id);
     if (!p) return;
     var v = visitOf(id);
+
+    /* 点的是已经选中的那一个 → 取消，回到「值得一试」 */
+    if (v && v.verdict === verdict) {
+      clearVerdict(id);
+      save();
+      render();
+      if ($('.sheet')) openPlace(id);
+      toast('取消记录了，这家回到「值得一试」');
+      return;
+    }
+
     var prev = v ? v.verdict : null;
     var rating = verdict === 'good' ? 4.5 : 1.5;
     if (v) { v.verdict = verdict; v.rating = rating; v.at = Date.now(); }
     else S.visits.push({ placeId: id, verdict: verdict, rating: rating, note: '', at: Date.now() });
+    setWant(id, false); /* 去过就不再是「还没去过」，别留两个互相矛盾的状态 */
 
     var b = bloggerById(p.bloggerId);
     if (b) {
@@ -1718,6 +1748,9 @@
   function toggleWant(id) {
     var on = !wantOf(id);
     setWant(id, on);
+    /* 标成「还没去过」时，把「去过」的记录撤掉——两个状态不能同时成立 */
+    if (on && visitOf(id)) clearVerdict(id);
+    save();
     render();
     if ($('.sheet')) openPlace(id);
     toast(on ? '记成「还没去过」了，在清单的「值得一试」里' : '从「值得一试」里拿出来了');
@@ -2402,7 +2435,7 @@
     ranked: ranked, tasteOf: tasteOf, state: state, quizDone: quizDone, typeOf: typeOf, render: render, quizHTML: quizHTML, parseNote: parseNote, moodText: moodText, openAdd: openAdd, locate: locate,
     setMode: function (m) { state.mode = m; return ranked(); },
     getS: function () { return S; },
-    openPlace: openPlace, recordVerdict: recordVerdict, toggleWant: toggleWant,
+    openPlace: openPlace, recordVerdict: recordVerdict, toggleWant: toggleWant, clearVerdict: clearVerdict,
     extraOf: extraOf, dishesOf: dishesOf, wantOf: wantOf,
     citiesOf: citiesOf, cityOf: cityOf, cityCount: cityCount, cityCenter: cityCenter,
     setCity: function (c) { S.city = c; save(); state.mapView = null; return ranked(); },
