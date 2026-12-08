@@ -1258,35 +1258,69 @@
     }, 140);
   }
 
-  /* ================= 快速记一家：只打店名，点一下就存 ================= */
+  /* ================= 快速记一家 =================
+     输入框既认店名，也认高德链接（amap.com/place/B0JDYZO50C 这种）。
+     高德链接走 v3/place/detail，一次就锁定那一家，不用挑分店。 */
   function openQuick() {
     openSheet('<div class="sheet-h">快速记一家</div>' +
-      '<div class="sheet-sub">刷到店就把店名打进来（或粘进来），点一下高德的结果就存好了。坐标、地址、区自动填，不用填表。</div>' +
-      '<input id="quickBox" class="city-input" placeholder="店名，比如 诚锋石磨肠粉" autocomplete="off" enterkeyhint="search">' +
-      '<div class="act-row"><button class="btn primary" data-act="quick-go">查高德</button></div>' +
+      '<div class="sheet-sub">两个办法，都能一步存：<b>粘高德链接</b>（分享 → 复制链接，最准，分店不会挑错），或者<b>打店名</b>让高德搜。</div>' +
+      '<input id="quickBox" class="city-input" placeholder="高德链接，或店名" autocomplete="off" enterkeyhint="search">' +
+      '<div class="act-row"><button class="btn primary" data-act="quick-go">存进来</button></div>' +
       '<div id="quickList"></div>' +
-      '<div class="hint">存完弹层不关，可以直接接着打下一家，连记不用来回点。</div>');
+      '<div class="hint">存完不关窗，直接选「谁推荐的」，然后接着记下一家。</div>');
+  }
+
+  function amapPoiId(s) {
+    var m = /amap\.com\/(?:place|detail)\/([A-Za-z0-9]{6,})/i.exec(String(s || ''));
+    return m ? m[1] : '';
+  }
+
+  /* 高德 POI id → 完整信息（name/adname/address/location/type） */
+  function amapDetail(id, cb) {
+    if (!amapKey()) { openAmapKey(); toast('先填高德 Key，就一次'); return; }
+    var url = 'https://restapi.amap.com/v3/place/detail?key=' + encodeURIComponent(amapKey()) +
+      '&id=' + encodeURIComponent(id);
+    jsonp(url, cb);
+  }
+
+  function amapErrText(info) {
+    if (!info) return '没搜到，换个写法';
+    if (info === 'USERKEY_PLAT_NOMATCH') return '高德 Key 的类型不对，要去控制台选「Web服务」';
+    if (info === 'INVALID_USER_KEY') return 'Key 无效，或者刚建好还没生效';
+    if (info === 'CUQPS_HAS_EXCEEDED_THE_LIMIT') return '查太快了，等两秒再点';
+    if (info === 'INVALID_PARAMS') return '这个链接里的店号不完整，重新复制一次';
+    if (info === 'OK') return '没搜到，换个写法';
+    return info;
   }
 
   function quickGo() {
     var b = $('#quickBox');
     var q = b ? String(b.value || '').trim() : '';
-    if (!q) { toast('先写个店名'); return; }
-    if (!amapKey()) { openAmapKey(); toast('先填高德 Key，就一次'); return; }
+    if (!q) { toast('先粘链接或写个店名'); return; }
     var box = $('#quickList');
+    var pid = amapPoiId(q);
+
+    /* ① 高德链接：直接锁定这一家 */
+    if (pid) {
+      if (box) box.innerHTML = '<div class="hint">按链接取店…</div>';
+      amapDetail(pid, function (d) {
+        var p = d && d.pois && d.pois[0];
+        if (!p) { if (box) box.innerHTML = '<div class="hint">' + esc(amapErrText(d && d.info)) + '</div>'; return; }
+        var added = addPoi(p);
+        if (added) openAdded(added.id);
+      });
+      return;
+    }
+
+    /* ② 店名：搜候选 */
+    if (!amapKey()) { openAmapKey(); toast('先填高德 Key，就一次'); return; }
     if (box) box.innerHTML = '<div class="hint">查高德…</div>';
     var url = 'https://restapi.amap.com/v3/place/text?key=' + encodeURIComponent(amapKey()) +
       '&keywords=' + encodeURIComponent(q) + '&offset=6&page=1&extensions=base' +
       '&city=' + encodeURIComponent(S.city) + '&citylimit=true';
     jsonp(url, function (d) {
       if (!d || String(d.status) !== '1' || !d.pois || !d.pois.length) {
-        var info = (d && d.info) || '';
-        var why = info === 'USERKEY_PLAT_NOMATCH'
-          ? '高德 Key 的类型不对，要去控制台选「Web服务」'
-          : info === 'INVALID_USER_KEY' ? 'Key 无效，或者刚建好还没生效'
-          : info === 'CUQPS_HAS_EXCEEDED_THE_LIMIT' ? '查太快了，等两秒再点'
-          : info && info !== 'OK' ? info : '没搜到，换个写法';
-        if (box) box.innerHTML = '<div class="hint">' + esc(why) + '</div>';
+        if (box) box.innerHTML = '<div class="hint">' + esc(amapErrText(d && d.info)) + '</div>';
         return;
       }
       state.quick = d.pois;
@@ -1302,31 +1336,65 @@
     });
   }
 
-  /* 点一条就落库：不再走表单。要补口味/改来源再进详情。 */
-  function quickPick(i) {
-    var p = (state.quick || [])[i];
-    if (!p) return;
+  /* 高德 POI → 一条我们的店。返回新对象，失败返 null。 */
+  function addPoi(p) {
     var loc = String(p.location || '').split(',');
     var lng = +loc[0], lat = +loc[1];
-    if (!lat || !lng) { toast('这条没有坐标，换个结果'); return; }
-    var name = String(p.name || '').trim();
-    if (!name) { toast('这条没名字，换个结果'); return; }
-    var cat = guessCat(name);
+    if (!lat || !lng) { toast('这条没有坐标，换个结果'); return null; }
+    var name = String(p.name || '').trim().replace(/\((暂停营业|休息中|营业中)\)/g, '').trim();
+    if (!name) { toast('这条没名字，换个结果'); return null; }
+    var type = String(p.type || '');
+    var isSpot = !/餐饮|美食|小吃|咖啡|饮品/.test(type) && /风景|公园|景点|名胜|寺庙|广场|地标/.test(type);
+    var cat = isSpot ? '地标' : guessCat(name);
     var taste = (window.TASTE_BY_CUISINE || {})[cat] || [1, 1, 2, 2.5, 1, 2, 2.5, 2, 1];
-    S.places.push({
-      id: uid('p'), kind: 'eat', name: name, city: S.city,
+    var item = {
+      id: uid('p'), kind: isSpot ? 'spot' : 'eat', name: name, city: S.city,
       lat: lat, lng: lng,
       address: (typeof p.address === 'string' ? p.address : ''), region: p.adname || '',
       flavors: [], category: cat, cuisine: cat, price: 2, scene: '一人食',
       dish: '', quote: '', sourceUrl: '', own: true, taste: arrToVec(taste)
-    });
+    };
+    S.places.push(item);
     save(); render();
-    toast('记下了：' + name + '（' + PRICE_LBL[2] + '先按这个猜的，能改）');
-    var b = $('#quickBox');
-    if (b) { b.value = ''; if (b.focus) b.focus(); }
-    var box = $('#quickList');
-    if (box) box.innerHTML = '<div class="hint">已经存好，接着打下一家。</div>';
-    state.quick = [];
+    return item;
+  }
+
+  function quickPick(i) {
+    var p = (state.quick || [])[i];
+    if (!p) return;
+    var added = addPoi(p);
+    if (added) openAdded(added.id);
+  }
+
+  /* 存完这一步：确认 + 一指点作者。作者是这产品的一半价值，不能丢。 */
+  function openAdded(id) {
+    var p = placeById(id);
+    if (!p) { openQuick(); return; }
+    var who = authorOf(p);
+    var opts = [{ v: 'self', name: '我自己', color: '#6B6355' }].concat(
+      S.bloggers.map(function (b) { return { v: b.id, name: b.name, color: b.color || '#8A7A66' }; })
+    );
+    openSheet('<div class="sheet-h">已存：' + esc(p.name) + '</div>' +
+      '<div class="sheet-sub">' + esc(regionOf(p) || p.address || '') + ' · ' +
+      esc(p.kind === 'spot' ? '景点' : (p.category || '吃')) + ' · 先按 ' + esc(PRICE_LBL[p.price] || '') + ' 猜的，详情里能改</div>' +
+      '<div class="sheet-k">谁推荐的</div>' +
+      '<div class="chips wrap">' + opts.map(function (o) {
+        var on = (o.v === 'self' ? p.own : (!p.own && p.bloggerId === o.v));
+        return '<span class="chip' + (on ? ' on' : '') + '" data-act="setauthor" data-id="' + p.id + '" data-v="' + o.v + '">' +
+          esc(o.name) + '</span>';
+      }).join('') + '</div>' +
+      '<div class="act-row two"><button class="btn ghost" data-act="add">接着记一家</button>' +
+      '<button class="btn primary" data-act="place" data-id="' + p.id + '">看详情</button></div>' +
+      '<div class="hint">当前：' + esc(who ? who.name : '没标') + '。点一下换人，立刻生效。</div>');
+  }
+
+  function setAuthor(id, v) {
+    var p = placeById(id);
+    if (!p) return;
+    if (v === 'self') { p.own = true; p.bloggerId = ''; }
+    else { p.own = false; p.bloggerId = v; }
+    save(); render(); openAdded(id);
+    toast('记成 ' + (v === 'self' ? '我自己' : ((bloggerById(v) || {}).name || v)));
   }
 
   /* ================= 批量粘贴：一次多家 ================= */
@@ -1337,7 +1405,7 @@
     var t = String(s || '');
     if (/(肠粉|拉肠|烧鹅|烧腊|煲仔|叉烧|云吞|茶餐厅|早茶|粤)/.test(t)) return '粤菜';
     if (/(潮汕|牛肉丸|粿|砂锅粥)/.test(t)) return '潮汕';
-    if (/(川|麻辣|水煮|串串|酸菜鱼)/.test(t)) return '川';
+    if (/(川|麻辣|水煮|串串|酸菜鱼|重庆|鸡公煲|火锅|冒菜|香锅|烤鱼)/.test(t)) return '川';
     if (/(本帮|生煎|小笼|浓油|上海)/.test(t)) return '本帮';
     if (/(卤|鸭脖|藕片)/.test(t)) return '热卤';
     return '小吃';
@@ -2128,6 +2196,7 @@
       if (act === 'quick') { openQuick(); return; }
       if (act === 'quick-go') { quickGo(); return; }
       if (act === 'quick-pick') { quickPick(+t.dataset.i); return; }
+      if (act === 'setauthor') { setAuthor(t.dataset.id, t.dataset.v); return; }
       if (act === 'batch') { openBatch(); return; }
       if (act === 'batch-parse') { batchParse(); return; }
       if (act === 'batch-toggle') { batchToggle(+t.dataset.i); return; }
@@ -2301,7 +2370,7 @@
     submitPlace: submitPlace, authorOf: authorOf, ownOf: ownOf,
     openBatch: openBatch, batchParse: batchParse, batchToggle: batchToggle,
     batchImport: batchImport, splitBatch: splitBatch, guessCat: guessCat,
-    openQuick: openQuick, quickGo: quickGo, quickPick: quickPick
+    openQuick: openQuick, quickGo: quickGo, quickPick: quickPick, amapPoiId: amapPoiId, amapDetail: amapDetail, addPoi: addPoi, openAdded: openAdded, setAuthor: setAuthor
   };
 })();
 
