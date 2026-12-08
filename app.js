@@ -966,7 +966,7 @@
 
   /* ================= 渲染：清单 =================
      三段，按「你和这家店的关系」分，不按分数分：
-     值得一试（还没去过）/ 想去再去（吃过且说好吃）/ 踩过（吃过且说不用再去） */
+     值得一试（还没去过）/ 想再去（吃过且说想再去）/ 踩过（吃过且说不用再去） */
   function viewCheckin() {
     var wish = [], back = [], bad = [];
     var items = ranked({ ignoreKind: true, withBad: true }).filter(function (it) { return it.p.kind === 'eat'; });
