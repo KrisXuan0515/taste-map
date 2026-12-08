@@ -457,6 +457,23 @@
       if (o.city === '上海') o.city = '广州';
       o.fix_gz = 1; o.fix_gz2 = 1;
     }
+
+    /* 从高德收藏夹导进来的那批店：都是「看着想吃、还没去」。
+       一次性标成「稍后去吃」，去过的在详情里点一下就好，不用你再手工勾。 */
+    if (!o.fix_amap) {
+      var amapIds = [
+        'p_baoshifu', 'p_taiweimei', 'p_lansheng', 'p_jixingguan', 'p_mells',
+        'p_shendacheng', 'p_xiaobianzi', 'p_renhejingan', 'p_jiemei', 'p_renhexuhui',
+        'p_nanxiang', 'p_zhumatang', 'p_baoshilin', 'p_wumingshengjian', 'p_chunhe',
+        'p_geyuxuan'
+      ];
+      var have = {};
+      (o.places || []).forEach(function (p) { have[p.id] = 1; });
+      amapIds.forEach(function (id) {
+        if (have[id] && o.want.indexOf(id) < 0) o.want.push(id);
+      });
+      o.fix_amap = 1;
+    }
     return o;
   }
 
@@ -1060,7 +1077,7 @@
         '。数据只存在这台手机的浏览器里。</div>' +
       '<div style="padding:0 16px 24px">' +
         '<button class="btn ghost" data-act="export">导出备份</button>' +
-        '<button class="btn ghost" data-act="import">导入备份</button>' +
+        '<button class="btn ghost" data-act="importfile">导入备份</button>' +
         '<button class="btn danger" data-act="reset">恢复示例数据</button>' +
         '<input type="file" id="importFile" accept="application/json" style="display:none">' +
       '</div>';
@@ -1153,21 +1170,11 @@
 
   function openAdd() {
     openSheet('<div class="sheet-h">记一家</div>' +
-      '<div class="sheet-sub">刷视频看到一家，直接打店名。高德帮你补坐标和地址，点一下就存进来了。</div>' +
-      '<div class="act-row"><button class="btn primary" data-act="quick">快速记一家（只打店名）</button></div>' +
-      '<div class="act-row"><button class="btn ghost" data-act="import">粘贴一条链接/文案</button></div>' +
+      '<div class="sheet-sub">刷视频看到一家，把高德里的分享链接粘进来（最准），或者直接打店名。坐标和地址高德帮你填。</div>' +
+      '<div class="act-row"><button class="btn primary" data-act="quick">快速记一家（粘高德链接 / 打店名）</button></div>' +
       '<div class="act-row"><button class="btn ghost" data-act="batch">批量粘贴（一次十几家）</button></div>' +
       '<div class="act-row"><button class="btn ghost" data-act="manual">空白手填</button></div>' +
       '<div class="act-row"><button class="btn ghost" data-act="addblogger">先加一位博主</button></div>');
-  }
-
-  function openImport() {
-    openSheet('<div class="sheet-h">粘贴一条推荐</div>' +
-      '<div class="sheet-sub">整段笔记文字、带链接的文字都行。</div>' +
-      '<textarea id="pasteBox" class="paste" rows="6" placeholder="例：📍阿娘面 思南路36号 人均50 黄鱼面绝了，汤是白的，咸菜现炒 https://xhslink.com/abc"></textarea>' +
-      '<div class="act-row two"><button class="btn ghost" data-act="paste-clip">从剪贴板读</button>' +
-      '<button class="btn primary" data-act="parse">识别</button></div>' +
-      '<div class="hint" id="pasteHint">为什么不能只丢链接：小红书/抖音的页面，浏览器跨域读不了，这个版本没有后台。所以链接会存下来（方便回看），但店名这些得靠文字。</div>');
   }
 
   function readClip() {
@@ -1242,7 +1249,7 @@
   }
 
   function doParse() {
-    var box = $('#pasteBox');
+    var box = $('#batchBox') || $('#pasteBox');
     var text = box ? box.value : '';
     if (!text.trim()) { toast('先粘点东西进来'); return; }
     var r = parseNote(text);
@@ -2192,7 +2199,6 @@
       if (act === 'rate') { openRate(id); return; }
       if (act === 'add') { openAdd(); return; }
       if (act === 'manual') { closeSheet(); setTimeout(function () { openPlaceForm(null); }, 120); return; }
-      if (act === 'import') { openImport(); return; }
       if (act === 'quick') { openQuick(); return; }
       if (act === 'quick-go') { quickGo(); return; }
       if (act === 'quick-pick') { quickPick(+t.dataset.i); return; }
@@ -2282,7 +2288,7 @@
         toast('导出了。存到「文件」里，别只留在下载列表。');
         return;
       }
-      if (act === 'import') { $('#importFile').click(); return; }
+      if (act === 'importfile') { $('#importFile').click(); return; }
       if (act === 'reset') {
         if (!confirm('恢复示例数据？现在的数据会被覆盖。')) return;
         S = freshSeed(); save(); render(); toast('已恢复示例数据'); return;

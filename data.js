@@ -1,5 +1,7 @@
-/* 口味地图 · 示例数据
- * 城市：上海。坐标为 GCJ-02（高德坐标系），仅作演示，误差几十米属正常。
+/* 口味地图 · 内置数据
+ * 默认城市：广州（用户常住）。坐标为 GCJ-02（高德坐标系）。
+ * 上海那 18 家是早期示例；广州 6 家、上海 9 家、清远 1 家、中山 1 家
+ * 是从用户的高德收藏夹导进来的，坐标由高德 Web 服务 Key 逐条核准。
  * 博主原话为示例文案，不是真实引用。
  */
 window.SEED = {
@@ -262,6 +264,138 @@ window.SEED = {
       dish: '巢皮肠粉',
       quote: '踩雷：皮厚、豉油死咸。',
       sourceUrl: '', own: true
+    },
+
+    /* —— 下面这批是从你的高德收藏夹（默认收藏夹 464 项）里导出来的 ——
+       坐标是用高德 Web 服务 Key 逐条查的门牌级位置，不是估的。
+       都是「看着想吃、还没去」，所以统一标成「稍后去吃」，去过的点一下就行。 */
+    {
+      id: 'p_baoshifu', kind: 'eat', name: '暴师傅砂锅麻辣烫（石溪店）', city: '广州',
+      lat: 23.064848, lng: 113.283363, address: '蚝壳洲东街 19 号 01 铺', region: '海珠区',
+      flavors: [], category: '川', price: 1, scene: '一人食',
+      dish: '砂锅麻辣烫',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_taiweimei', kind: 'eat', name: '泰唯美船面咖喱', city: '广州',
+      lat: 23.087417, lng: 113.259415, address: '和榕街 1 号光大花园和榕风景', region: '海珠区',
+      flavors: [], category: '泰式', price: 2, scene: '一人食',
+      dish: '船面 · 咖喱',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_lansheng', kind: 'eat', name: '揽胜汉堡', city: '广州',
+      lat: 23.093840, lng: 113.272961, address: '玫瑰一街 9 号 112 铺', region: '海珠区',
+      flavors: [], category: '小吃', price: 2, scene: '一人食',
+      dish: '汉堡',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_jixingguan', kind: 'eat', name: '吉兴馆手作汉堡店（松漱前小区店）', city: '广州',
+      lat: 23.096788, lng: 113.260962, address: '松漱前 28 号 101', region: '海珠区',
+      flavors: [], category: '小吃', price: 2, scene: '一人食',
+      dish: '手作汉堡',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_mells', kind: 'eat', name: 'MELLS 小羊潮汕汉堡（珠江新城店）', city: '广州',
+      lat: 23.117806, lng: 113.318859, address: '华利路 57 号一层 03 铺', region: '天河区',
+      flavors: [], category: '潮汕', price: 2, scene: '一人食',
+      dish: '潮汕汉堡',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_shendacheng', kind: 'eat', name: '沈大成（南京东路店）', city: '上海',
+      lat: 31.235726, lng: 121.478317, address: '南京东路步行街 636 号', region: '黄浦区',
+      flavors: [], category: '沪式', price: 1, scene: '一人食',
+      dish: '条头糕 · 青团',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_xiaobianzi', kind: 'eat', name: '小辫子羊肉', city: '上海',
+      lat: 31.117799, lng: 121.586215, address: '周东路 456 号（莎海公寓沿街商铺）', region: '浦东新区',
+      flavors: [], category: '沪式', price: 2, scene: '聚餐',
+      dish: '红烧羊肉',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_renhejingan', kind: 'eat', name: '人和馆（静安寺店）', city: '上海',
+      lat: 31.224396, lng: 121.445131, address: '愚园路 142 号', region: '静安区',
+      flavors: [], category: '本帮', price: 3, scene: '聚餐',
+      dish: '红烧肉 · 油爆虾',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_jiemei', kind: 'eat', name: '姐妹餐厅（临沂路）', city: '上海',
+      lat: 31.190752, lng: 121.509336, address: '临沂路 387 号', region: '浦东新区',
+      flavors: [], category: '沪式', price: 2, scene: '聚餐',
+      dish: '家常菜',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_renhexuhui', kind: 'eat', name: '人和馆（徐汇店）', city: '上海',
+      lat: 31.201706, lng: 121.458032, address: '肇嘉浜路 407 号', region: '徐汇区',
+      flavors: [], category: '本帮', price: 3, scene: '聚餐',
+      dish: '红烧肉 · 油爆虾',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_nanxiang', kind: 'eat', name: '南翔馒头店（城隍庙店）', city: '上海',
+      lat: 31.226577, lng: 121.491510, address: '豫园路 87 号', region: '黄浦区',
+      flavors: [], category: '本帮', price: 1, scene: '一人食',
+      dish: '小笼包',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_zhumatang', kind: 'eat', name: '猪麻塘窑子鸡', city: '清远',
+      lat: 24.002675, lng: 113.592825, address: '佛冈县 293 乡道', region: '佛冈县',
+      flavors: [], category: '粤菜', price: 2, scene: '聚餐',
+      dish: '窑鸡',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_baoshilin', kind: 'eat', name: '饱食林菜饭馆（南桥路店）', city: '上海',
+      lat: 31.187958, lng: 121.693410, address: '南桥路 972 号', region: '浦东新区',
+      flavors: [], category: '沪式', price: 1, scene: '一人食',
+      dish: '菜饭',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_wumingshengjian', kind: 'eat', name: '无名生煎（昌里东路）', city: '上海',
+      lat: 31.178282, lng: 121.514094, address: '昌里东路 510 号', region: '浦东新区',
+      flavors: [], category: '沪式', price: 1, scene: '一人食',
+      dish: '生煎',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_chunhe', kind: 'eat', name: '春和面馆（常德路）', city: '上海',
+      lat: 31.237534, lng: 121.440019, address: '安远路 515 弄 1-17 号', region: '静安区',
+      flavors: [], category: '沪式', price: 1, scene: '一人食',
+      dish: '辣肉面',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
+    },
+    {
+      id: 'p_geyuxuan', kind: 'eat', name: '鸽誉轩 · 药膳鸽火锅（三乡店）', city: '中山',
+      lat: 22.360714, lng: 113.455355, address: '三乡镇景观大道泉遇里乐园 E60', region: '三乡镇',
+      flavors: [], category: '粤菜', price: 2, scene: '聚餐',
+      dish: '药膳鸽 · 乳鸽',
+      quote: '从高德收藏导入，还没去吃过。',
+      sourceUrl: '', own: true
     }
   ],
   visits: [
@@ -282,7 +416,14 @@ window.SEED = {
     p_chuanwei: [1, '川'], p_chaoshan: [1, '潮汕'],
     p_bund: [3, '地标'], p_yuyuan: [3, '地标'], p_wukang: [3, '地标'], p_jingan: [3, '地标'],
     p_taotaoju: [3, '粤菜'], p_bingsheng: [3, '粤菜'], p_cantontower: [3, '地标'],
-    p_chengfeng: [3, '粤菜'], p_shengxiangting: [1, '热卤'], p_laodifang: [2, '粤菜']
+    p_chengfeng: [3, '粤菜'], p_shengxiangting: [1, '热卤'], p_laodifang: [2, '粤菜'],
+    /* 高德收藏导入的一批 */
+    p_baoshifu: [1, '川'], p_taiweimei: [1, '泰式'], p_lansheng: [1, '小吃'],
+    p_jixingguan: [1, '小吃'], p_mells: [2, '潮汕'],
+    p_shendacheng: [3, '沪式'], p_xiaobianzi: [2, '沪式'], p_renhejingan: [3, '本帮'],
+    p_jiemei: [2, '沪式'], p_renhexuhui: [3, '本帮'], p_nanxiang: [3, '本帮'],
+    p_zhumatang: [3, '粤菜'], p_baoshilin: [2, '沪式'], p_wumingshengjian: [2, '沪式'],
+    p_chunhe: [2, '沪式'], p_geyuxuan: [3, '粤菜']
   };
   window.SEED.places.forEach(function (p) {
     var x = LT[p.id];
@@ -304,6 +445,7 @@ window.TASTE_BY_CUISINE = {
   '沪式': [0, 0, 2, 4, 1, 3.5, 2, 2, 0.5],
   '粤菜': [0, 0, 2.5, 3, 0.5, 2.5, 4, 3, 1],
   '热卤': [1.5, 0.5, 1, 3.5, 1, 2.5, 2.5, 2, 1.5],
+  '泰式': [1.5, 0, 2.5, 3.5, 2, 3, 3.5, 1, 1.5],
   '小吃': [0, 0, 2, 3.5, 1, 3, 2.5, 2, 1]
 };
 
@@ -327,5 +469,22 @@ window.TASTE_PLACES = {
   p_bingsheng:    [0, 0, 2, 3.5, 0.5, 3, 4, 3.5, 1],       /* 镬气重 */
   p_chengfeng:    [0.5, 0, 1.5, 2.5, 0.5, 1.5, 3.5, 1.5, 0.5], /* 石磨肠粉，米香淡口 */
   p_shengxiangting:[1.5, 0.5, 1, 3.5, 1, 2.5, 2.5, 2, 1.5],    /* 热卤，咸香油辣 */
-  p_laodifang:    [0.5, 0, 1.5, 3, 0.5, 2, 2.5, 1.5, 0.5]  /* 巢皮肠粉，暂按店型估 */
+  p_laodifang:    [0.5, 0, 1.5, 3, 0.5, 2, 2.5, 1.5, 0.5],  /* 巢皮肠粉，暂按店型估 */
+  /* 高德收藏导入的一批：没有吃过记录，按店型/菜系给初值，去吃过再改 */
+  p_baoshifu:     [3.5, 2, 1, 4, 1.5, 3, 2.5, 1.5, 2],       /* 麻辣烫，辣度可选 */
+  p_taiweimei:    [1.5, 0, 2.5, 3.5, 2, 3, 3.5, 1, 1.5],     /* 泰式船面咖喱 */
+  p_lansheng:     [0.5, 0, 2, 3.5, 1, 3.5, 2.5, 3, 1],        /* 汉堡，煎得焦 */
+  p_jixingguan:   [0.5, 0, 2.5, 3, 1, 3, 2.5, 3, 1],
+  p_mells:        [0.5, 0, 2, 2.5, 0.5, 2, 4, 2.5, 1],       /* 潮汕汉堡，牛肉鲜 */
+  p_shendacheng:  [0, 0, 4, 2.5, 0.5, 2.5, 2, 1, 0.5],       /* 点心，甜 */
+  p_xiaobianzi:   [0.5, 0, 2, 4, 0.5, 4, 2.5, 2, 1.5],       /* 红烧羊肉 */
+  p_renhejingan:  [0, 0, 3.5, 4, 0.5, 4, 2.5, 2, 1],         /* 本帮 */
+  p_jiemei:       [0, 0, 3, 4.5, 0.5, 3.5, 2, 2, 1.5],       /* 家常，偏咸 */
+  p_renhexuhui:   [0, 0, 3.5, 4, 0.5, 4, 2.5, 2, 1],
+  p_nanxiang:     [0, 0, 2, 3.5, 0.5, 2.5, 4, 1, 0.5],       /* 小笼，鲜 */
+  p_zhumatang:    [0.5, 0, 1, 3.5, 0.5, 3.5, 3.5, 4, 1.5],   /* 窑鸡，锅气重 */
+  p_baoshilin:    [0, 0, 1.5, 4, 0.5, 3.5, 2, 2, 1],         /* 菜饭 */
+  p_wumingshengjian:[0, 0, 1.5, 4, 0.5, 4, 3, 2.5, 0.5],     /* 生煎 */
+  p_chunhe:       [0.5, 0, 1.5, 4, 1, 3, 2.5, 2, 1],         /* 辣肉面 */
+  p_geyuxuan:     [0.5, 0, 1.5, 3, 0.5, 2, 4.5, 2, 1]        /* 药膳鸽，鲜 */
 };
