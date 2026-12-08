@@ -382,7 +382,9 @@
     locErr: '',
     pickMe: false,
     mapView: null,
-    quiz: null
+    quiz: null,
+    /* 踩过的店默认不出现在「附近」——去过还难吃，不该再占一个候选位 */
+    showBad: false
   };
 
   function freshSeed() {
@@ -744,6 +746,13 @@
       .filter(function (p) { return !S.city || cityOf(p) === S.city; })
       .filter(function (p) { return (S.hidden || []).indexOf(p.id) < 0; })
       .filter(function (p) { return opt.ignoreKind || state.kind === 'all' || p.kind === state.kind; })
+      /* 你去过且判了「不用再去」的店，默认不给它占候选位。
+         要看全部就 state.showBad = true，或者打开清单页的「踩过」那一段。 */
+      .filter(function (p) {
+        if (opt.withBad || state.showBad) return true;
+        var v = visitOf(p.id);
+        return !v || v.verdict !== 'bad';
+      })
       .map(function (p) {
         var d = haversine(base, p);
         var t = tasteOf(p);
@@ -810,7 +819,7 @@
           '<span class="hf-score">' + Math.round(it.s * 100) + '<i>分</i></span>' +
           (p.kind === 'spot' ? '' : '<span class="tp">口味 ' + Math.round(t.sim * 100) + '%</span>') +
           whyHTML(t) +
-          (v ? '<span class="done">' + (v.verdict === 'bad' ? '踩过雷' : '吃过了') + '</span>' : '') +
+          (v ? '<span class="done">' + (v.verdict === 'bad' ? '踩过' : '想再去') + '</span>' : '') +
           (wantOf(p.id) ? '<span class="done want">想去</span>' : '') +
         '</div>' +
       '</div>' +
@@ -828,7 +837,7 @@
           (p.cuisine ? ' · ' + esc(p.cuisine) : '') +
           (regionOf(p) ? ' · ' + esc(regionOf(p)) : '') +
           (p.kind === 'spot' ? '' : ' · 口味 ' + Math.round(t.sim * 100) + '%') +
-          (v ? ' · ' + (v.verdict === 'bad' ? '踩过雷' : '好吃') : '') +
+          (v ? ' · ' + (v.verdict === 'bad' ? '踩过' : '想再去') : '') +
           (wantOf(p.id) ? ' · 想去' : '') +
         '</div>' +
         (p.quote ? '<div class="row-quote">' + esc(p.quote) + '</div>' : '') +
@@ -862,6 +871,20 @@
     var promo = (S.me && !S.me.quizAt)
       ? '<div class="promo" data-act="quiz">还没做过口味测试 · 花 1 分钟，之后「跟我口味」才准 <b>开始 →</b></div>' : '';
 
+    /* 踩过的店不占候选位，但也不用让它凭空消失——在这儿留一句，想看得见 */
+    var badN = S.places.filter(function (p) {
+      if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return false;
+      if (S.city && cityOf(p) !== S.city) return false;
+      if ((S.hidden || []).indexOf(p.id) >= 0) return false;
+      var v = visitOf(p.id);
+      return !!v && v.verdict === 'bad';
+    }).length;
+    var badline = badN
+      ? '<div class="badline">' +
+        (state.showBad ? '正在看 ' + badN + ' 家「不用再去」的' : badN + ' 家「不用再去」的已收起') +
+        ' · <a data-act="showbad">' + (state.showBad ? '收起' : '看一眼') + '</a></div>'
+      : '';
+
     var top = items[0], whyline = '';
     if (top) {
       var bits = [];
@@ -884,6 +907,7 @@
       banner + promo +
       '<div class="mapwrap"><div class="mm" id="map"></div></div>' +
       '<div class="chips" style="padding:0 16px 8px">' + kindChip('all', '全部') + kindChip('eat', '吃') + kindChip('spot', '逛') + '</div>' +
+      badline +
       '<div class="addbar"><button class="btn ghost" data-act="add">＋ 收录一家（粘一条链接，或手填）</button></div>' +
       '<div class="list">' +
         (items.length
@@ -940,15 +964,17 @@
     requestAnimationFrame(function () { map.render(); });
   }
 
-  /* ================= 渲染：打卡 ================= */
+  /* ================= 渲染：清单 =================
+     三段，按「你和这家店的关系」分，不按分数分：
+     值得一试（还没去过）/ 想去再去（吃过且说好吃）/ 踩过（吃过且说不用再去） */
   function viewCheckin() {
-    var want = [], good = [], bad = [], pending = [];
-    var items = ranked({ ignoreKind: true }).filter(function (it) { return it.p.kind === 'eat'; });
+    var wish = [], back = [], bad = [];
+    var items = ranked({ ignoreKind: true, withBad: true }).filter(function (it) { return it.p.kind === 'eat'; });
     items.forEach(function (it) {
       var v = visitOf(it.p.id);
-      if (v) (v.verdict === 'bad' ? bad : good).push(it);
-      else if (wantOf(it.p.id)) want.push(it);
-      else pending.push(it);
+      if (!v) wish.push(it);
+      else if (v.verdict === 'bad') bad.push(it);
+      else back.push(it);
     });
     var best = null, bestR = 0;
     S.bloggers.forEach(function (b) {
@@ -957,22 +983,31 @@
     });
 
     var rowOf = function (it) { return card(it); };
+    var WISH_MAX = 20;
 
     return '' +
       '<div class="hdr"><div class="hdr-top"><div><div class="city">清单</div>' +
-      '<div class="loc">吃完点一下「好吃」，系统才知道哪个博主靠谱</div></div></div></div>' +
+      '<div class="loc">吃过的点一下，才知道哪个博主说得准、哪家值得再回去</div></div></div></div>' +
       '<div class="stats">' +
-        '<div class="stat"><b>' + good.length + '</b><span>好吃</span></div>' +
-        '<div class="stat"><b>' + bad.length + '</b><span>踩雷</span></div>' +
-        '<div class="stat"><b>' + want.length + '</b><span>想去</span></div>' +
+        '<div class="stat"><b>' + wish.length + '</b><span>值得一试</span></div>' +
+        '<div class="stat"><b>' + back.length + '</b><span>想再去</span></div>' +
+        '<div class="stat"><b>' + bad.length + '</b><span>踩过</span></div>' +
         '<div class="stat"><b>' + (best ? best.name : '—') + '</b><span>最准</span></div>' +
       '</div>' +
-      (want.length ? '<div class="sect">稍后去吃</div><div class="list">' + want.map(rowOf).join('') + '</div>' : '') +
-      '<div class="sect">还没吃过 · 附近 ' + pending.length + ' 家</div>' +
-      '<div class="list">' + (pending.slice(0, 8).map(rowOf).join('') || '<div class="empty">附近都吃过了。</div>') + '</div>' +
-      (good.length || bad.length
-        ? '<div class="sect">吃过的</div><div class="list">' + good.concat(bad).map(rowOf).join('') + '</div>'
-        : '');
+      '<div class="sect">值得一试 · ' + wish.length + '</div>' +
+      '<div class="hint" style="padding:0 16px 6px">还没去过。回来点一下「想再去」或「不用再去」，这条会挪到下面去。</div>' +
+      '<div class="list">' + (wish.slice(0, WISH_MAX).map(rowOf).join('') || '<div class="empty">这家城市里没有待去的店了。</div>') +
+        (wish.length > WISH_MAX ? '<div class="hint" style="padding:12px 16px">还有 ' + (wish.length - WISH_MAX) + ' 家没列出来，去「附近」按距离看。</div>' : '') +
+      '</div>' +
+      (back.length
+        ? '<div class="sect">想再去 · ' + back.length + '</div><div class="list">' + back.map(rowOf).join('') + '</div>'
+        : '') +
+      (bad.length
+        ? '<div class="sect">踩过 · ' + bad.length + '</div><div class="list">' + bad.map(rowOf).join('') + '</div>'
+        : '') +
+      (wish.length || back.length || bad.length
+        ? ''
+        : '<div class="empty">这家城市还没有店。<br>去「附近」点右下角的 + 收一家。</div>');
   }
 
   /* ================= 渲染：我的 ================= */
@@ -1047,7 +1082,7 @@
               avatarHTML(authorOf(p)) +
               '<div class="b-info"><div class="b-name">' + esc(p.name) +
                 (regionOf(p) ? '<small>' + esc(regionOf(p)) + '</small>' : '') + '</div>' +
-                '<div class="b-tags"><i>' + (v ? (v.verdict === 'bad' ? '踩雷' : '好吃') : '还没吃') + '</i>' +
+                '<div class="b-tags"><i>' + (v ? (v.verdict === 'bad' ? '踩过' : '想再去') : '还没去') + '</i>' +
                 (p.cuisine ? '<i>' + esc(p.cuisine) + '</i>' : '') + '</div></div>' +
             '</div>';
           }).join('') + '</div>'
@@ -1614,9 +1649,9 @@
         '<div class="dh-sub">' + meta.join(' · ') + '</div>' +
       '</div>' +
       '<div class="three">' +
-        '<button class="tb ' + (v && v.verdict === 'good' ? 'on good' : '') + '" data-act="good" data-id="' + p.id + '">好吃</button>' +
-        '<button class="tb ' + (v && v.verdict === 'bad' ? 'on bad' : '') + '" data-act="bad" data-id="' + p.id + '">不好吃</button>' +
-        '<button class="tb ' + (wantOf(p.id) ? 'on want' : '') + '" data-act="want" data-id="' + p.id + '">稍后去吃</button>' +
+        '<button class="tb ' + (v && v.verdict === 'good' ? 'on good' : '') + '" data-act="good" data-id="' + p.id + '">还想再去</button>' +
+        '<button class="tb ' + (v && v.verdict === 'bad' ? 'on bad' : '') + '" data-act="bad" data-id="' + p.id + '">不用再去</button>' +
+        '<button class="tb ' + (wantOf(p.id) ? 'on want' : '') + '" data-act="want" data-id="' + p.id + '">还没去过</button>' +
       '</div>' +
       '<button class="btn primary wide" data-act="nav" data-id="' + p.id + '">一键导航</button>' +
       (a ? '<div class="rec">' +
@@ -1624,7 +1659,7 @@
         '<div class="rec-top">' + avatarHTML(a) + '<b>' + esc(a.name) + '</b>' +
           '<span class="rec-src">' + esc(a.platform || '') + '</span>' +
           '<span class="rec-hit">' + (a.own
-            ? (v ? (v.verdict === 'bad' ? '你记成不好吃' : '你记成好吃') : '还没吃过')
+            ? (v ? (v.verdict === 'bad' ? '你记过：不用再去' : '你记过：想再去') : '还没去过')
             : (a.blogger.hits && a.blogger.hits.total ? '命中 ' + Math.round(relOf(a.blogger) * 100) + '%' : '还没验证')) + '</span>' +
         '</div>' +
         (p.quote ? '<p class="rec-quote">' + esc(p.quote) + '</p>' : '') +
@@ -1676,7 +1711,7 @@
     save();
     render();
     if ($('.sheet')) openPlace(id);
-    var msg = verdict === 'good' ? '记成好吃了' : '记成不好吃了';
+    var msg = verdict === 'good' ? '记成「还想再去」了' : '记成「不用再去」了';
     toast(b && b.hits && b.hits.total ? msg + ' ·「' + b.name + '」命中 ' + Math.round(relOf(b) * 100) + '%' : msg);
   }
 
@@ -1685,17 +1720,17 @@
     setWant(id, on);
     render();
     if ($('.sheet')) openPlace(id);
-    toast(on ? '存进「稍后去吃」了' : '从「稍后去吃」拿出来了');
+    toast(on ? '记成「还没去过」了，在清单的「值得一试」里' : '从「值得一试」里拿出来了');
   }
 
   function openRate(id) {
     var p = placeById(id);
     if (!p) return;
     openSheet(
-      '<h3>吃过 ' + esc(p.name) + ' 了？</h3>' +
+      '<h3>去过 ' + esc(p.name) + ' 了？</h3>' +
       '<div class="three">' +
-        '<button class="tb" data-act="good" data-id="' + id + '">好吃</button>' +
-        '<button class="tb" data-act="bad" data-id="' + id + '">不好吃</button>' +
+        '<button class="tb" data-act="good" data-id="' + id + '">还想再去</button>' +
+        '<button class="tb" data-act="bad" data-id="' + id + '">不用再去</button>' +
       '</div>' +
       '<p class="hint">只记这两档，比打分快，而且能让推荐你的博主命中率更准。</p>'
     );
@@ -2245,6 +2280,7 @@
       if (act === 'good') { recordVerdict(id, 'good'); return; }
       if (act === 'bad') { recordVerdict(id, 'bad'); return; }
       if (act === 'want') { toggleWant(id); return; }
+      if (act === 'showbad') { state.showBad = !state.showBad; render(); return; }
       if (act === 'nav') {
         var p = placeById(id);
         if (p && typeof p.lat === 'number') {
